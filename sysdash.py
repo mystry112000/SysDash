@@ -890,5 +890,11 @@ class SysDashApp:
 # ─── Entry Point ────────────────────────────────────────────────────────────
 
 if __name__ == "__main__":
-    app = SysDashApp()
-    sys.exit(app.run())
+    try:
+        app = SysDashApp()
+        sys.exit(app.run())
+    except Exception as e:
+        import traceback
+        err = traceback.format_exc()
+        ctypes.windll.user32.MessageBoxW(0, f"SysDash Error\n\n{err}", "SysDash", 0x10)
+        sys.exit(1)
