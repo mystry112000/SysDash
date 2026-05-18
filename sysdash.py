@@ -797,21 +797,21 @@ class SysDashApp:
             QMenu::separator { height: 1px; background: #333; margin: 4px 8px; }
         """)
 
-        toggle_action = QAction(f"{'Hide' if self.overlay_visible else 'Show'} Overlay", self)
+        toggle_action = QAction(f"{'Hide' if self.overlay_visible else 'Show'} Overlay")
         toggle_action.triggered.connect(self.toggle_overlay)
         menu.addAction(toggle_action)
 
-        scanner_action = QAction("🔍 Run Scanner", self)
+        scanner_action = QAction("🔍 Run Scanner")
         scanner_action.triggered.connect(self.open_scanner)
         menu.addAction(scanner_action)
 
-        settings_action = QAction("⚙️ Settings", self)
+        settings_action = QAction("⚙️ Settings")
         settings_action.triggered.connect(self.open_settings)
         menu.addAction(settings_action)
 
         menu.addSeparator()
 
-        quit_action = QAction("✕ Exit", self)
+        quit_action = QAction("✕ Exit")
         quit_action.triggered.connect(self.quit)
         menu.addAction(quit_action)
 
