@@ -6,8 +6,17 @@ import glob
 import ctypes
 import subprocess
 import threading
+import logging
 from datetime import datetime, timedelta
 from pathlib import Path
+
+logging.basicConfig(
+    filename=os.path.join(os.path.expanduser("~"), ".sysdash", "debug.log"),
+    level=logging.DEBUG,
+    format="%(asctime)s [%(levelname)s] %(message)s",
+    force=True,
+)
+log = logging.getLogger("SysDash")
 
 try:
     import psutil
@@ -295,23 +304,22 @@ class OverlayWidget(QWidget):
             Qt.FramelessWindowHint
             | Qt.WindowStaysOnTopHint
             | Qt.Tool
-            | Qt.X11BypassWindowManagerHint
         )
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setAttribute(Qt.WA_ShowWithoutActivating)
         self.setAttribute(Qt.WA_TransparentForMouseEvents, False)
-        self.setFixedSize(260, 140)
+        self.setFixedSize(280, 160)
         screen = QApplication.primaryScreen().geometry()
         pos = Config.get("overlay_position", "top-right")
         if pos == "top-right":
-            self.move(screen.width() - self.width() - 20, 60)
+            self.move(screen.width() - self.width() - 20, 80)
         elif pos == "top-left":
-            self.move(20, 60)
+            self.move(20, 80)
         elif pos == "top-center":
-            self.move((screen.width() - self.width()) // 2, 60)
+            self.move((screen.width() - self.width()) // 2, 80)
         else:
-            self.move(screen.width() - self.width() - 20, 60)
-        self.hide()
+            self.move(screen.width() - self.width() - 20, 80)
+        log.info(f"Overlay created at {pos}, size 280x160")
 
     def setup_ui(self):
         self.layout = QVBoxLayout(self)
@@ -755,8 +763,12 @@ class SysDashApp:
     def __init__(self):
         self.app = QApplication(sys.argv)
         self.app.setQuitOnLastWindowClosed(False)
-        self.app.setStyle(QStyleFactory.create("Fusion"))
+        try:
+            self.app.setStyle(QStyleFactory.create("Fusion"))
+        except Exception:
+            pass
 
+        log.info("Creating overlay...")
         self.overlay = OverlayWidget()
         self.scanner_window = None
         self.settings_window = None
@@ -766,6 +778,7 @@ class SysDashApp:
         self.setup_tray()
         self.setup_monitor()
         self.setup_global_shortcuts()
+        log.info("SysDashApp initialized")
 
     def setup_tray(self):
         self.tray = QSystemTrayIcon()
@@ -818,6 +831,9 @@ class SysDashApp:
         self.tray.setContextMenu(menu)
         self.tray.activated.connect(self.on_tray_activated)
         self.tray.show()
+        self.tray.showMessage("SysDash", "Running in system tray. Right-click for options.", QSystemTrayIcon.Information, 3000)
+
+        log.info("Tray icon created and shown")
 
         # Store references
         self._tray_actions = {"toggle": toggle_action}
@@ -882,8 +898,11 @@ class SysDashApp:
 
     def run(self):
         Config.load()
+        log.info("Showing overlay...")
         self.overlay.show()
+        self.overlay.raise_()
         self.overlay_visible = True
+        log.info("Starting Qt event loop")
         return self.app.exec_()
 
 
@@ -891,10 +910,14 @@ class SysDashApp:
 
 if __name__ == "__main__":
     try:
+        log.info("SysDash starting...")
+        log.info(f"Python: {sys.version}")
         app = SysDashApp()
+        log.info("Entering event loop")
         sys.exit(app.run())
     except Exception as e:
         import traceback
         err = traceback.format_exc()
+        log.error(f"Fatal error: {err}")
         ctypes.windll.user32.MessageBoxW(0, f"SysDash Error\n\n{err}", "SysDash", 0x10)
         sys.exit(1)
